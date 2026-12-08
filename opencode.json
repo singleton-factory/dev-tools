@@ -1,9 +1,9 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "lsp": true,
-  "model": "custom_openai/qwen3.8-flash-next",
+  "model": "litellm/coding-main",
   "providers": {
-    "custom_openai": {
+    "litellm": {
       "name": "Bubbles AI Proxy",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
@@ -11,27 +11,11 @@
         "apiKey": "sk-5kDw8qGdgwLcUrHBMUkO_g"
       },
       "models": {
-        "qwen3.8-flash-next": {
-          "name": "Qwen 3.8 Main",
+        "coding-main": {
+          "name": "Coding Main",
           "limit": {
-            "context": 65536,
-            "output": 12288
-          }
-        },
-        "qwen3.8-flash-next-implementer": {
-          "modelID": "qwen3.8-flash-next",
-          "name": "Qwen 3.8 Implementer",
-          "limit": {
-            "context": 196608,
+            "context": 131072,
             "output": 16384
-          }
-        },
-        "qwen3.8-flash-next-reviewer": {
-          "modelID": "qwen3.8-flash-next",
-          "name": "Qwen 3.8 Reviewer",
-          "limit": {
-            "context": 65536,
-            "output": 8192
           }
         }
       }
@@ -46,7 +30,7 @@
       },
       {
         "action": "provider.use",
-        "resource": "custom_openai",
+        "resource": "litellm",
         "effect": "allow"
       }
     ]
