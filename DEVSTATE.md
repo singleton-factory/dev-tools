@@ -1,38 +1,39 @@
 # Development State
 
 ## Current objective
-- None. Dynamic template deployment in `Linux/opencode/setup.sh` is implemented, tested, reviewed (PASS) and
-  committed.
+
+- None. Globale Config wird im Install-Script jetzt immer überschrieben — implementiert, getestet, reviewed (PASS),
+  uncommitted.
 
 ## Current state
-- `setup.sh`: fixed `WORKSPACE_FILES` list removed. `list_opencode_dir()` caches one contents-API listing of
-  `Linux/opencode` per run (shared by 4a and 4b); `workspace_entries_from_dir()` maps it by rules
-  (`repo-config.json` -> `opencode.json`, `global-*.json` -> handled globally in 4b, `*.sh` and directories ->
-  skipped, other regular files -> same name in the workspace). 4b resolves its source from the same listing via
-  `global-*.json` and logs a `HINWEIS` when none is found. Agent `.md` files stay fully dynamic
-  (`agent_workspace_entries` -> `.opencode/agents/<filename>`). Exactly 2 API listings per run.
-- `Linux/opencode/tests/test_setup.sh`: 12 groups; extraction fails loudly when a function/section is missing.
-- Reviewer PASS; its only finding (a misleading `list_opencode_dir` comment) is fixed.
-- Commits created: `95c05f9` (setup.sh + tests), `62a3e9f` (AGENTS.md rework), `91fc828` (context 131072 ->
-  196608 in `opencode.json` and `Linux/opencode/global-config.json`), `7c01947` (docs), `97ce319` (agent model
-  `qwen3.8-flash-next-parallel` -> dedicated `...-implementer` / `...-reviewer` in both agent-file copies).
-- Nothing pushed: `origin/main` is still `9f157b9`, so the new installer behavior is not yet live in devcontainers
-  (the installer reads the pushed `main`).
-- `AGENTS.md` and `Linux/opencode/AGENTS.md` are identical again; `.opencode/agents/*` matches
-  `Linux/opencode/agents/*`.
+
+- `Linux/opencode/setup.sh`: `deploy_file()` hat ein optionales drittes Argument `mode`; `"overwrite"` umgeht die
+  Existenz-Prüfung. Abschnitt 4b (globale Config `global-*.json` -> `~/.config/opencode/opencode.json`) nutzt den
+  Modus, wird also bei jedem Lauf ersetzt; Download erfolgt zuerst, ein fehlgeschlagener Download verliert die
+  vorhandene Datei nie. 4a/Agent-Deployments behalten "nie überschreiben". Kommentare (Header, deploy_file,
+  Abschnitte 4/4b) aktualisiert.
+- `Linux/opencode/tests/test_setup.sh`: Test 6 legt die globale Config vorher mit Marker `ALT` an und prüft den
+  Ersatz; Test 7 Phase 2 prüft, dass ein fehlgeschlagener Download die vorhandene Datei erhält. Regression gegen
+  die HEAD-Version schlägt genau auf diesen zwei Prüfungen fehl.
+- Uncommitted, nicht ohne explizite User-Freigabe committen: `setup.sh` + `test_setup.sh` (diese Aufgabe) sowie
+  User-Änderungen in `opencode.json`, `Linux/opencode/global-config.json`, `.opencode/agents/*.md`.
 
 ## Next actions / TODO
-- [ ] Push to `origin/main` on explicit user request only — required before the new setup.sh behavior takes effect.
-- [ ] Answer the two open questions in `PROJECT.md` "To confirm" (keep `.opencode/agents/` in the repo? supported
-      distributions?).
+
+- [ ] Commit + Push nur auf explizite User-Anweisung — der Installer liest `origin/main`, das neue Verhalten ist
+      erst nach dem Push in Devcontainern live.
+- [ ] Die zwei offenen Fragen aus `PROJECT.md` "To confirm" beantworten (`.opencode/agents/` im Repo behalten?
+      unterstützte Distributionen?).
 
 ## Blockers and decisions
-- None.
+
+- Entscheidung: Nur die globale Config wird immer überschrieben (explizite User-Anforderung); alle anderen
+  Deployments unverändert.
 
 ## Verification status
-- Completed: `bash -n` on `setup.sh`, the test file and the previous version; `bash Linux/opencode/tests/test_setup.sh`
-  -> exit 0, all 12 groups (re-run after the comment fix); `SETUP_SH=/tmp/opencode/old_setup.sh bash ...` -> exit 1
-  with 15 failures (regression proof); live contents-API listing of both folders matches the mapping rules; staged
-  diffs reviewed for credentials before each commit (only instruction text matched, no secrets).
-- Unavailable: `shellcheck` (not installed in this container). The reviewer had no shell access in its environment,
-  so its conclusions are static; the executed runs above are the primary agent's.
+
+- Completed: `bash -n` auf setup.sh + Tests; volle Testsuite exit 0 (alle 12 Gruppen, jq real); Regression
+  `SETUP_SH=/tmp/opencode/old_setup.sh` exit 1 mit genau den 2 neuen Überschreib-Prüfungen; Reviewer PASS (statisch,
+  keine Shell in dessen Umgebung — die Testläufe sind die des Primary-Agenten); Testlauf als `vscode`
+  (non-root-`install_as`-Pfad; Root-Pfad `install -o/-g` nicht testbar, GNU-Default überschreibt).
+- Unavailable: `shellcheck` (nicht im Container installiert).

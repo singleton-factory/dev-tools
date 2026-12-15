@@ -18,9 +18,10 @@
 #   *.sh -> übersprungen; die Top-Level-Datei nach Muster global-*.json ->
 #   ~/.config/opencode/opencode.json. Feste URLs enthält nur der Abruf des
 #   Skripts selbst und des opencode-Installers.
-#   Vorhandene Dateien werden NIEMALS überschrieben. Wird das Skript als
-#   postCreateCommand ausgeführt (erkannt am ausführenden User: der
-#   Docker-Build (RUN) läuft als root, die postCreateCommand als
+#   Vorhandene Workspace- und Agent-Dateien werden NIEMALS überschrieben;
+#   die globale Config (global-*.json) wird dagegen bei jedem Lauf ersetzt.
+#   Wird das Skript als postCreateCommand ausgeführt (erkannt am ausführenden
+#   User: der Docker-Build (RUN) läuft als root, die postCreateCommand als
 #   Container-User (remoteUser, z. B. vscode)), startet es am Ende
 #   zusätzlich das opencode service.
 #
@@ -282,15 +283,19 @@ install_as() {
 }
 
 # Eine Template-Datei aus Linux/opencode an einen (absoluten) Zielort legen;
-# schlägt nicht hart fehl und wird NIEMALS überschrieben
+# schlägt nicht hart fehl. Standardmäßig wird eine vorhandene Zieldatei nicht
+# überschrieben; mit dem dritten Argument "overwrite" wird sie ersetzt – der
+# Download erfolgt vorher, bei einem Fehler bleibt die vorhandene Zieldatei
+# erhalten.
 deploy_file() {
   local src="$1"
   local dest="$2"
+  local mode="${3:-}"
   local destdir tmp writable label
   label="$(basename "${src}")"
   destdir="$(dirname "${dest}")"
 
-  if [[ -e "${dest}" ]]; then
+  if [[ -e "${dest}" && "${mode}" != "overwrite" ]]; then
     log "${label} existiert bereits (${dest}), Download übersprungen"
     return 0
   fi
@@ -582,7 +587,8 @@ fi
 
 # ---------------------------------------------------------------------------
 # 4) Template-Dateien aus dem Repo legen (optional – schlagen nicht hart
-#    fehl, werden NIEMALS überschrieben)
+#    fehl; Workspace-/Agent-Dateien werden NIEMALS überschrieben, die
+#    globale Config in 4b wird dagegen bei jedem Lauf ersetzt)
 # ---------------------------------------------------------------------------
 # 4a) Projekt-Dateien in den Workspace (falls ein Workspace existiert); die
 #     vollständige Liste kommt aus der Ordnerauflösung von Linux/opencode
@@ -605,7 +611,7 @@ fi
 # 4b) Globale opencode-Config nach ~/.config/opencode/opencode.json
 #     (unabhängig vom Workspace; die Quelldatei wird aus derselben
 #     Ordnerauflösung nach Muster global-*.json bestimmt, kein fester
-#     Dateipfad; wird NIEMALS überschrieben)
+#     Dateipfad; wird bei jedem Lauf überschrieben)
 GLOBAL_CONFIG_DEST="${TARGET_HOME}/.config/opencode/opencode.json"
 GLOBAL_CONFIG_SRC=""
 while IFS= read -r name; do
@@ -617,7 +623,7 @@ done < <(list_opencode_dir)
 if [[ -z "${GLOBAL_CONFIG_SRC}" ]]; then
   log "HINWEIS: keine global-*.json in Linux/opencode gefunden (oder Auflistung fehlgeschlagen), globale Config übersprungen"
 else
-  deploy_file "${GLOBAL_CONFIG_SRC}" "${GLOBAL_CONFIG_DEST}"
+  deploy_file "${GLOBAL_CONFIG_SRC}" "${GLOBAL_CONFIG_DEST}" overwrite
 fi
 
 # ---------------------------------------------------------------------------

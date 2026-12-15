@@ -19,7 +19,8 @@
 #     (extra-template.md),
 #   - Skript-/Testdateien des Ordners in den Workspace installiert werden,
 #   - ein Ordner pro Lauf mehr als einmal über die API aufgelistet wird,
-#   - vorhandene Zieldateien überschrieben werden,
+#   - vorhandene Workspace-Dateien überschrieben werden (die globale Config
+#     in ~/.config/opencode wird dagegen bei jedem Lauf ersetzt),
 #   - die Fallback-Pipeline unter set -euo pipefail hart abbricht
 #     (fehlendes "|| true") oder
 #   - ein Download/eine Auflistung fehlschlägt und das Skript hart abbricht.
@@ -525,10 +526,11 @@ fi
 # ---------------------------------------------------------------------------
 # 6) End-to-End: Abschnitte 4a und 4b in EINEM Lauf
 #    - jede Ordnerauflösung trifft die API genau einmal
-#    - vorhandene Dateien werden NIEMALS überschrieben
+#    - vorhandene Workspace-/Agent-Dateien werden nicht überschrieben
+#    - eine vorhandene globale Config wird ersetzt
 #    - extra-template.md landet nur dank Ordnerauflösung im Workspace
 # ---------------------------------------------------------------------------
-printf '\nTest 6: End-to-End 4a+4b (ein Listing pro Ordner, nichts wird überschrieben)\n'
+printf '\nTest 6: End-to-End 4a+4b (ein Listing pro Ordner, Workspace bleibt, globale Config wird ersetzt)\n'
 WS="${WORK}/workspace"
 mkdir -p "${WS}/.opencode/agents"
 printf 'BESTEHEND (darf nicht ersetzt werden)\n' > "${WS}/AGENTS.md"
@@ -536,6 +538,9 @@ printf 'BESTEHEND (darf nicht ersetzt werden)\n' > "${WS}/.opencode/agents/revie
 WORKSPACE_DIR="${WS}"
 TARGET_HOME="${WORK}/home"
 mkdir -p "${TARGET_HOME}"
+# Vorhandene globale Config mit Marker: Abschnitt 4b muss sie ersetzen
+mkdir -p "${TARGET_HOME}/.config/opencode"
+printf 'ALT (darf ersetzt werden)\n' > "${TARGET_HOME}/.config/opencode/opencode.json"
 use_fixtures pretty
 reset_dir_cache
 CURL_LOG_FILE="${WORK}/calls_4a4b.txt"
@@ -577,10 +582,15 @@ if [[ -e "${WS}/setup.sh" || -e "${WS}/tests" || -e "${WS}/global-config.json" ]
 else
   ok "setup.sh, tests und global-config.json bleiben aus dem Workspace fern"
 fi
-if [[ -f "${TARGET_HOME}/.config/opencode/opencode.json" ]]; then
-  ok "globale Config aus global-*.json der Ordnerauflösung installiert"
-else
+if [[ ! -f "${TARGET_HOME}/.config/opencode/opencode.json" ]]; then
   fail "globale Config fehlt (Quelldatei wurde nicht aus dem Ordner bestimmt)"
+elif grep -qF 'ALT' "${TARGET_HOME}/.config/opencode/opencode.json"; then
+  fail "vorhandene globale Config wurde nicht ersetzt (alter Marker 'ALT' noch enthalten)"
+else
+  # Der curl-Stub liefert für Roh-Downloads nur ein 1-Byte-Zeilchen (leerer
+  # content), daher wird nicht auf exakten Inhalt geprüft, sondern nur, dass
+  # die Datei existiert und der alte Marker nicht mehr enthalten ist.
+  ok "globale Config installiert und vorhandene Datei ersetzt (Marker 'ALT' weg)"
 fi
 n_top="$(listing_calls "/contents/Linux/opencode?ref=")"
 n_agents="$(listing_calls "/contents/Linux/opencode/agents?ref=")"
@@ -593,9 +603,11 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 7) Globale Config ohne Workspace (4b unabhängig von 4a, ein Listing)
+# 7) Globale Config ohne Workspace (4b unabhängig von 4a, ein Listing);
+#    zweiter Lauf: fehlgeschlagener Download -> vorhandene globale Config
+#    bleibt erhalten (nicht gelöscht/verloren gehen)
 # ---------------------------------------------------------------------------
-printf '\nTest 7: globale Config ohne Workspace\n'
+printf '\nTest 7: globale Config ohne Workspace (Download-Fehler erhält vorhandene Datei)\n'
 WORKSPACE_DIR=""
 TARGET_HOME="${WORK}/home_only"
 mkdir -p "${TARGET_HOME}"
@@ -620,6 +632,25 @@ if [[ "${n_top}" == "1" && "${n_agents}" == "0" ]]; then
   ok "4b allein: ein Listing, kein zusätzliches Agent-Listing"
 else
   fail "unerwartete Anzahl Listings: top=${n_top}, agents=${n_agents}"
+fi
+# Zweiter Lauf: die Auflistung kommt aus dem Cache (kein API-Aufruf), der
+# Roh-Download schlägt fehl -> die vorhandene globale Config darf nicht
+# gelöscht/verloren gehen (Überschreiben erst nach erfolgreichem Download)
+TARGET_HOME="${WORK}/home_download_fail"
+mkdir -p "${TARGET_HOME}/.config/opencode"
+printf 'ALT (darf nur bei erfolgreichem Download ersetzt werden)\n' \
+  > "${TARGET_HOME}/.config/opencode/opencode.json"
+OPENCODE_DIR_NAMES="global-config.json"
+OPENCODE_DIR_LISTED=1
+CURL_FAIL=1
+out="$( ( set -euo pipefail; eval "${block4b}" ) 2>&1 )"
+status=$?
+CURL_FAIL=0
+if [[ "${status}" -eq 0 && "${out}" == *WARNUNG* ]] && \
+   grep -qF 'ALT' "${TARGET_HOME}/.config/opencode/opencode.json"; then
+  ok "fehlgeschlagener Download: vorhandene globale Config bleibt erhalten"
+else
+  fail "fehlgeschlagener Download verliert die vorhandene globale Config (exit=${status}):\n${out}"
 fi
 
 # ---------------------------------------------------------------------------

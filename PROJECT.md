@@ -20,7 +20,8 @@ Components (see `README.md` for the full list):
   individual filenames hardcoded): regular files of that folder -> same name in the workspace,
   `repo-config.json -> opencode.json`, every file of `Linux/opencode/agents/ ->
   <workspace>/.opencode/agents/<filename>`, `*.sh` -> skipped, the top-level `global-*.json ->
-  ~/.config/opencode/opencode.json`; directories are never deployed. Existing files are never overwritten. Only
+  ~/.config/opencode/opencode.json`; directories are never deployed. Existing workspace/agent files are never
+  overwritten; the global config is always replaced on every run. Only
   the script's own raw URL and the opencode installer URL are fixed paths.
   It starts the opencode service when run as the devcontainer `postCreateCommand` (detected by the executing
   user: Docker `RUN` is root, postCreate is `remoteUser`, e.g. `vscode`).
@@ -44,7 +45,9 @@ Components (see `README.md` for the full list):
 ## Engineering rules and conventions
 - Comments in the shell scripts are in **German**; keep that style and the existing indentation.
 - Existing helper abstractions (`download()`, `deploy_file()`, `log()`) are reused; `deploy_file()` never
-  overwrites an existing destination file — that is a deliberate, lasting behaviour.
+  overwrites an existing destination file by default — its optional third argument `overwrite` replaces the
+  destination (download first, so a failed download never loses the existing file) and is used only for the
+  global config (4b). That split is a deliberate, lasting behaviour.
 - Failures in optional downloads/listing are **soft** (warning + skip, `return 0`), never a hard abort, even
   under `set -euo pipefail`; diagnostics of functions whose stdout is parsed go to stderr.
 - Commit messages: short, lowercase, imperative/descriptive single line (see `git log`).
