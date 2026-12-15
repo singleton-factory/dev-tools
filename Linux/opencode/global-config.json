@@ -3,7 +3,7 @@
   "lsp": true,
   "model": "litellm/coding-main",
   "providers": {
-    "custom_openai": {
+    "litellm": {
       "name": "Bubbles AI Proxy",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
@@ -13,7 +13,8 @@
         "coding-main": {
           "name": "Coding Main",
           "limit": {
-            "context": 131072,
+            "context": 262144,
+            "input": 245760,
             "output": 16384
           }
         }
