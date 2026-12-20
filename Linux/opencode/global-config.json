@@ -11,6 +11,16 @@
       "models": {
         "coding-main": {
           "name": "Coding Main",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "input": 245760,
