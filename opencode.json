@@ -5,7 +5,6 @@
   "providers": {
     "litellm": {
       "name": "Bubbles AI Proxy",
-      "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://ai-proxy.lan:9931/v1",
         "apiKey": "sk-5kDw8qGdgwLcUrHBMUkO_g"
@@ -13,6 +12,16 @@
       "models": {
         "coding-main": {
           "name": "Coding Main",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
           "limit": {
             "context": 262144,
             "input": 245760,
