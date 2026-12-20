@@ -5,7 +5,6 @@
   "providers": {
     "litellm": {
       "name": "Bubbles AI Proxy",
-      "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://ai-proxy.lan:9931/v1"
       },
