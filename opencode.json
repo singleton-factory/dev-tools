@@ -5,6 +5,7 @@
   "providers": {
     "litellm": {
       "name": "Bubbles AI Proxy",
+      "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://ai-proxy.lan:9931/v1",
         "apiKey": "sk-5kDw8qGdgwLcUrHBMUkO_g"
@@ -44,37 +45,5 @@
         "effect": "allow"
       }
     ]
-  },
-  "permissions": [
-    {
-      "action": "shell",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
-      "action": "edit",
-      "resource": "*",
-      "effect": "allow"
-    },
-    {
-      "action": "subagent",
-      "resource": "implementer",
-      "effect": "allow"
-    },
-    {
-      "action": "subagent",
-      "resource": "reviewer",
-      "effect": "allow"
-    },
-    {
-      "action": "shell",
-      "resource": "git reset --hard*",
-      "effect": "deny"
-    },
-    {
-      "action": "shell",
-      "resource": "git clean -f*",
-      "effect": "deny"
-    }
-  ]
+  }
 }

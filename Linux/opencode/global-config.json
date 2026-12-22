@@ -11,6 +11,7 @@
       "models": {
         "coding-main": {
           "name": "Coding Main",
+          "package": "@opencode/ai/providers/openai-compatible",
           "capabilities": {
             "tools": true,
             "input": [
